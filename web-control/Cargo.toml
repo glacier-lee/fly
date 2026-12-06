@@ -1,0 +1,15 @@
+[package]
+name = "web-control"
+version = "0.1.0"
+edition = "2021"
+description = "无人机网页控制服务：WebSocket 桥接串口与浏览器"
+license = "MIT"
+
+[dependencies]
+drone-driver = { path = "../drone-driver" }
+axum = { version = "0.7", features = ["ws"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+tower-http = { version = "0.5", features = ["fs"] }

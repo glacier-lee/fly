@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>无人机地面控制台</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --dim: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #d29922;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { font-size: 16px; font-weight: 600; }
+  header .sub { font-size: 12px; color: var(--dim); margin-left: 8px; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr 1fr;
+    gap: 12px;
+    padding: 12px;
+    overflow: auto;
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+    body { overflow: auto; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* 姿态指示器 */
+  #adi-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  canvas#adi { width: 100%; max-width: 320px; aspect-ratio: 1; }
+
+  .angles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+  .angle { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
+  .angle .label { font-size: 11px; color: var(--dim); }
+  .angle .val { font-size: 20px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* 摇杆区 */
+  #sticks { display: flex; justify-content: space-around; align-items: center; gap: 12px; flex: 1; }
+  .stick-box { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .stick-box .label { font-size: 12px; color: var(--dim); }
+  .stick {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, #1c2430, #0d1117);
+    border: 2px solid var(--border);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stick .ring {
+    position: absolute; inset: 12%;
+    border-radius: 50%;
+    border: 1px dashed #30363d;
+  }
+  .stick .knob {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 60px; height: 60px;
+    margin: -30px 0 0 -30px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #3a4756, #1c2430);
+    border: 2px solid #55606e;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    pointer-events: none;
+  }
+  .axis-hint { font-size: 10px; color: #4a5560; text-align: center; line-height: 1.4; }
+
+  /* 键盘操作说明 */
+  .keymap { margin-top: 4px; padding: 12px; background: #0d1117; border: 1px solid var(--border); border-radius: 8px; }
+  .keymap h3 { font-size: 12px; color: var(--dim); font-weight: 600; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .keymap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .key { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--dim); }
+  kbd {
+    display: inline-block; padding: 4px 9px; background: #1c2430;
+    border: 1px solid #55606e; border-bottom-width: 3px; border-radius: 6px;
+    font-family: inherit; font-size: 13px; font-weight: 600; color: #e6edf3;
+    white-space: nowrap;
+  }
+
+  /* 遥测面板 */
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile {
+    background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+  }
+  .tile .label { font-size: 11px; color: var(--dim); }
+  .tile .val { font-size: 18px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tile .unit { font-size: 11px; color: var(--dim); }
+
+  .vec-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  .armed-badge { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 6px; }
+  .armed-badge.on { color: #0d1117; background: var(--green); }
+  .armed-badge.off { color: #fff; background: #30363d; }
+
+  button {
+    border: none; border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: filter 0.15s;
+  }
+  button:active { filter: brightness(0.85); }
+  #btn-arm { background: var(--green); color: #0d1117; }
+  #btn-disarm { background: var(--red); color: #fff; }
+  #btn-estop { background: var(--amber); color: #0d1117; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row button { flex: 1; }
+
+  footer { padding: 8px 16px; font-size: 11px; color: var(--dim); text-align: center; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:baseline;">
+    <h1>无人机地面控制台</h1>
+    <span class="sub">GCS · WebSocket 桥接 WiFi Web RC</span>
+  </div>
+  <div class="status">
+    <span class="dot" id="conn-dot"></span>
+    <span id="conn-text">未连接</span>
+  </div>
+</header>
+
+<main>
+  <!-- 左：姿态指示器 -->
+  <section class="panel">
+    <h2>姿态指示</h2>
+    <div id="adi-wrap">
+      <canvas id="adi" width="320" height="320"></canvas>
+    </div>
+    <div class="angles">
+      <div class="angle"><div class="label">横滚 Roll</div><div class="val" id="a-roll">0.0°</div></div>
+      <div class="angle"><div class="label">俯仰 Pitch</div><div class="val" id="a-pitch">0.0°</div></div>
+      <div class="angle"><div class="label">偏航 Yaw</div><div class="val" id="a-yaw">0.0°</div></div>
+    </div>
+  </section>
+
+  <!-- 中：双摇杆 -->
+  <section class="panel">
+    <h2>飞行控制</h2>
+    <div id="sticks">
+      <div class="stick-box">
+        <div class="label">左摇杆 · 油门 / 偏航</div>
+        <div class="stick" id="stick-left"><div class="ring"></div><div class="knob"></div></div>
+        <div class="axis-hint">↑ 油门 &nbsp;|&nbsp; ←→ 偏航</div>
+      </div>
+      <div class="stick-box">
+        <div class="label">右摇杆 · 俯仰 / 横滚</div>
+        <div class="stick" id="stick-right"><div class="ring"></div><div class="knob"></div></div>
+        <div class="axis-hint">↑↓ 俯仰 &nbsp;|&nbsp; ←→ 横滚</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="btn-arm">解锁 ARM</button>
+      <button id="btn-disarm">上锁 DISARM</button>
+      <button id="btn-estop">急停 ESTOP</button>
+    </div>
+    <div class="keymap">
+      <h3>键盘操作</h3>
+      <div class="key" style="margin-bottom:10px;"><kbd>空格</kbd><span>点一下 = 油门 +5% · 停 2 秒自动下降</span></div>
+      <div class="keymap-grid">
+        <div class="key"><kbd>↑ ↓</kbd><span>前进 / 后退</span></div>
+        <div class="key"><kbd>← →</kbd><span>左飞 / 右飞</span></div>
+        <div class="key"><kbd>1 / 3</kbd><span>左旋 / 右旋（偏航）</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：遥测面板 -->
+  <section class="panel">
+    <h2>实时遥测</h2>
+    <div class="telemetry">
+      <div class="tile"><div class="label">电池电压</div><div class="val" id="t-volt">--</div><div class="unit">V</div></div>
+      <div class="tile"><div class="label">电池电量</div><div class="val" id="t-batt">--</div><div class="unit">%</div></div>
+      <div class="tile"><div class="label">油门</div><div class="val" id="t-throttle">--</div><div class="unit">%</div></div>
+      <div class="tile"><div class="label">状态</div><div class="val" style="margin-top:6px;"><span class="armed-badge off" id="t-armed">已上锁</span></div></div>
+    </div>
+
+    <div class="tile">
+      <div class="label">飞行模式</div>
+      <div class="val" id="t-mode" style="margin-top:2px;">--</div>
+    </div>
+
+    <div class="tile">
+      <div class="label">角速度（陀螺仪）</div>
+      <div class="vec-row" style="margin-top:6px;"><span>X</span><span id="g-x">0.0</span><span>°/s</span></div>
+      <div class="vec-row"><span>Y</span><span id="g-y">0.0</span><span>°/s</span></div>
+      <div class="vec-row"><span>Z</span><span id="g-z">0.0</span><span>°/s</span></div>
+    </div>
+
+    <div class="tile">
+      <div class="label">加速度（机体）</div>
+      <div class="vec-row" style="margin-top:6px;"><span>X</span><span id="a-x">0.00</span><span>m/s²</span></div>
+      <div class="vec-row"><span>Y</span><span id="a-y">0.00</span><span>m/s²</span></div>
+      <div class="vec-row"><span>Z</span><span id="a-z">0.00</span><span>m/s²</span></div>
+    </div>
+
+    <div class="tile" style="background:#1a1f27;border-color:#3a3f47;">
+      <div class="label" style="color:var(--amber);">⚠ 提示</div>
+      <div style="font-size:11px;color:var(--dim);margin-top:4px;line-height:1.5;">
+        本硬件（MPU6500）仅提供姿态与 IMU 数据，<b>无 GPS / 光流</b>，无法提供真实位置与高度。
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>WebSocket 遥测 · 姿态单位已换算为角度显示 · 请勿在室内试飞</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  const RAD2DEG = 180 / Math.PI;
+  const DEG2RAD = Math.PI / 180;
+  const MODE_NAMES = { 0: '直控', 1: 'ACRO', 2: 'STAB自稳', 3: '定高', 4: '自动' };
+
+  // 当前遥测（弧度）
+  const att = { roll: 0, pitch: 0, yaw: 0 };
+  let telemetry = null;
+  let armed = false;
+  let arming = false;   // 已发送解锁请求，等待飞控确认（heartbeat arm=1）
+
+  /* ---------------- WebSocket ---------------- */
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  const connDot = document.getElementById('conn-dot');
+  const connText = document.getElementById('conn-text');
+
+  ws.onopen = () => {
+    connDot.classList.add('on');
+    connText.textContent = '已连接';
+  };
+  ws.onclose = () => {
+    connDot.classList.remove('on');
+    connText.textContent = '已断开（重连中…）';
+    setTimeout(() => location.reload(), 2000);
+  };
+  ws.onerror = () => { connText.textContent = '连接错误'; };
+  ws.onmessage = (e) => {
+    try { onTelemetry(JSON.parse(e.data)); } catch (_) {}
+  };
+
+  function send(obj) {
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }
+
+  /* ---------------- 遥测更新 ---------------- */
+  function onTelemetry(t) {
+    telemetry = t;
+    armed = !!t.armed;
+    // 飞控确认解锁后，把油门抬到 10% 怠速。
+    if (armed && arming) {
+      arming = false;
+      kb.target = IDLE_THROTTLE;
+      kb.throttle = IDLE_THROTTLE;
+    }
+    att.roll = t.attitude.roll;
+    att.pitch = t.attitude.pitch;
+    att.yaw = t.attitude.yaw;
+
+    document.getElementById('a-roll').textContent = (att.roll * RAD2DEG).toFixed(1) + '°';
+    document.getElementById('a-pitch').textContent = (att.pitch * RAD2DEG).toFixed(1) + '°';
+    document.getElementById('a-yaw').textContent = (att.yaw * RAD2DEG).toFixed(1) + '°';
+
+    document.getElementById('t-volt').textContent = t.battery_voltage.toFixed(2);
+    document.getElementById('t-batt').textContent = (t.battery_percent * 100).toFixed(0);
+    document.getElementById('t-throttle').textContent = (t.throttle * 100).toFixed(0);
+    document.getElementById('t-mode').textContent = MODE_NAMES[t.mode] || ('模式' + t.mode);
+
+    const g = t.angular_rate, a = t.acceleration;
+    document.getElementById('g-x').textContent = (g.x * RAD2DEG).toFixed(1);
+    document.getElementById('g-y').textContent = (g.y * RAD2DEG).toFixed(1);
+    document.getElementById('g-z').textContent = (g.z * RAD2DEG).toFixed(1);
+    document.getElementById('a-x').textContent = a.x.toFixed(2);
+    document.getElementById('a-y').textContent = a.y.toFixed(2);
+    document.getElementById('a-z').textContent = a.z.toFixed(2);
+
+    const badge = document.getElementById('t-armed');
+    badge.textContent = armed ? '已解锁' : '已上锁';
+    badge.classList.toggle('on', armed);
+    badge.classList.toggle('off', !armed);
+  }
+
+  /* ---------------- 虚拟摇杆 ---------------- */
+  class Joystick {
+    constructor(el) {
+      this.el = el;
+      this.knob = el.querySelector('.knob');
+      this.x = 0; this.y = 0;
+      this.pid = null;
+
+      el.addEventListener('pointerdown', (e) => {
+        this.pid = e.pointerId;
+        el.setPointerCapture(e.pointerId);
+        this._update(e);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId === this.pid) this._update(e);
+      });
+      const release = (e) => {
+        if (e.pointerId === this.pid) { this.pid = null; this._reset(); }
+      };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+    }
+    _update(e) {
+      const r = this.el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = e.clientX - cx, dy = e.clientY - cy;
+      const max = r.width / 2 - this.knob.offsetWidth / 2 - 4;
+      const len = Math.hypot(dx, dy);
+      if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+      this.x = dx / max;
+      this.y = dy / max; // 向下为正
+      this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+    _reset() {
+      this.x = 0; this.y = 0;
+      this.knob.style.transform = 'translate(0,0)';
+    }
+  }
+
+  const leftStick = new Joystick(document.getElementById('stick-left'));
+  const rightStick = new Joystick(document.getElementById('stick-right'));
+
+  /* ---------------- 键盘控制 ---------------- */
+  const KB_AXIS = 60;           // 方向键最大俯仰/横滚值 (0..100)
+  const THROTTLE_STEP = 0.05;   // 每次点击空格，油门 +5%
+  const IDLE_THROTTLE = 0.10;   // 解锁后的最低油门（10% 怠速）
+  const HOLD_TIME = 2000;       // 停止点击后保持当前油门的时长（ms）
+  const CLIMB_RATE = 0.50;      // 油门上升速率（1/s，快速响应点击）
+  const DESCEND_RATE = 0.12;    // 油门下降速率（1/s，缓慢下降）
+
+  const kb = {
+    fwd: false, back: false,                  // ↑↓ 前进/后退（俯仰）
+    turnLeft: false, turnRight: false,        // 1/3 左旋/右旋（偏航）
+    strafeLeft: false, strafeRight: false,    // ←→ 左飞/右飞（横滚）
+    target: 0,     // 目标油门 0..1
+    throttle: 0,   // 当前油门 0..1（向 target 平滑过渡）
+  };
+
+  let lastStepTime = 0;     // 最后一次点击空格的时间（ms）
+  let descending = false;   // 是否已进入下降阶段
+
+  function kbActive() {
+    return kb.fwd || kb.back || kb.turnLeft || kb.turnRight ||
+           kb.strafeLeft || kb.strafeRight || kb.target > 0.001 || kb.throttle > 0.001;
+  }
+
+  // 空格：按住上升、松开下降（油门）；↑↓前后、←→左右飞、1/3 左右旋。
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) { e.preventDefault(); return; }
+    switch (e.code) {
+      case 'ArrowUp':    kb.fwd = true;         e.preventDefault(); break;  // 前进
+      case 'ArrowDown':  kb.back = true;        e.preventDefault(); break;  // 后退
+      case 'ArrowLeft':  kb.strafeLeft = true;  e.preventDefault(); break;  // 左飞
+      case 'ArrowRight': kb.strafeRight = true; e.preventDefault(); break;  // 右飞
+      case 'Digit1': kb.turnLeft = true;  break;   // 左旋（偏航-）
+      case 'Digit3': kb.turnRight = true; break;   // 右旋（偏航+）
+      case 'Space':                       // 油门：点一下 +5%
+        if (!armed) {                     // 未解锁：先确保油门最低再解锁，确认后才抬到 10% 怠速
+          if (!arming) {
+            send({ type: 'set_rc', th: -100, r: 0, p: 0, y: 0 });  // 飞控要求油门最低才允许解锁
+            send({ type: 'arm' });
+            arming = true;
+          }
+        } else if (descending) {
+          kb.target = Math.min(kb.throttle + THROTTLE_STEP, 1.0);  // 下降中：从当前位置 +5%
+        } else {
+          kb.target = Math.min(kb.target + THROTTLE_STEP, 1.0);    // 保持/上升：累积 +5%
+        }
+        descending = false;
+        lastStepTime = performance.now();
+        e.preventDefault();
+        break;
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    switch (e.code) {
+      case 'ArrowUp':    kb.fwd = false;         break;
+      case 'ArrowDown':  kb.back = false;        break;
+      case 'ArrowLeft':  kb.strafeLeft = false;  break;
+      case 'ArrowRight': kb.strafeRight = false; break;
+      case 'Digit1': kb.turnLeft = false;  break;
+      case 'Digit3': kb.turnRight = false; break;
+    }
+  });
+
+  /* ---------------- 控制发送 ---------------- */
+  function currentRc() {
+    let th, r, p, y;
+    if (kbActive()) {
+      // 键盘接管：↑↓前后、←→左右、1/3偏航、空格油门。
+      r = (kb.strafeRight ? KB_AXIS : 0) - (kb.strafeLeft ? KB_AXIS : 0);
+      p = (kb.fwd ? KB_AXIS : 0) - (kb.back ? KB_AXIS : 0);
+      y = (kb.turnRight ? KB_AXIS : 0) - (kb.turnLeft ? KB_AXIS : 0);
+      th = Math.round(kb.throttle * 200 - 100);
+    } else {
+      // 摇杆接管：左摇杆↑油门、←→偏航；右摇杆↑↓俯仰、←→横滚。
+      th = armed ? Math.round(-leftStick.y * 100) : -100;
+      y = Math.round(leftStick.x * 100);
+      r = Math.round(rightStick.x * 100);
+      p = Math.round(-rightStick.y * 100);
+    }
+    return { th, r, p, y };
+  }
+
+  let lastSend = 0;
+  let lastForce = 0;
+  let lastRc = { th: -100, r: 0, p: 0, y: 0 };
+  const SEND_INTERVAL = 100; // 最低发送间隔 ms
+  const FORCE_SEND = 1000;   // 静止时强制重发间隔 ms
+
+  function sendControl(now) {
+    if (now - lastSend < SEND_INTERVAL) return;
+    const dt = (now - lastSend) / 1000;
+    lastSend = now;
+
+    // 停止点击超过 HOLD_TIME 后回落到怠速（10%），而非归零。
+    if (!descending && now - lastStepTime >= HOLD_TIME) {
+      descending = true;
+      kb.target = IDLE_THROTTLE;
+    }
+
+    // 油门向目标过渡：上升快、下降慢。
+    const rate = (kb.target >= kb.throttle) ? CLIMB_RATE : DESCEND_RATE;
+    if (kb.throttle < kb.target - 0.001) {
+      kb.throttle = Math.min(kb.target, kb.throttle + rate * dt);
+    } else if (kb.throttle > kb.target + 0.001) {
+      kb.throttle = Math.max(kb.target, kb.throttle - rate * dt);
+    } else {
+      kb.throttle = kb.target;
+    }
+
+    const rc = currentRc();
+    const changed = Math.abs(rc.th - lastRc.th) > 2 ||
+                    Math.abs(rc.r - lastRc.r) > 2 ||
+                    Math.abs(rc.p - lastRc.p) > 2 ||
+                    Math.abs(rc.y - lastRc.y) > 2;
+    if (changed || (now - lastForce >= FORCE_SEND)) {
+      lastForce = now;
+      lastRc = rc;
+      send({ type: 'set_rc', th: rc.th, r: rc.r, p: rc.p, y: rc.y });
+    }
+  }
+
+  document.getElementById('btn-arm').onclick = () => {
+    send({ type: 'set_rc', th: -100, r: 0, p: 0, y: 0 });  // 油门最低才能解锁
+    send({ type: 'arm' });
+    arming = true;
+  };
+  document.getElementById('btn-disarm').onclick = () => {
+    send({ type: 'disarm' });
+    kb.target = 0;
+    kb.throttle = 0;
+    descending = false;
+    arming = false;
+  };
+  document.getElementById('btn-estop').onclick = () => { send({ type: 'estop' }); };
+
+  /* ---------------- 姿态指示器（ADI）绘制 ---------------- */
+  const canvas = document.getElementById('adi');
+  const ctx = canvas.getContext('2d');
+
+  function drawADI() {
+    const w = canvas.width, h = canvas.height;
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) / 2 - 12;
+    ctx.clearRect(0, 0, w, h);
+
+    const pitchPix = R * 1.4;  // 每弧度像素
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.translate(cx, cy);
+    ctx.rotate(att.roll);
+    const off = att.pitch * pitchPix;
+
+    // 天空 / 地面
+    ctx.fillStyle = '#1f6feb';
+    ctx.fillRect(-R * 2, -R * 2 + off, R * 4, R * 2);
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(-R * 2, off, R * 4, R * 2);
+
+    // 地平线
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-R, off);
+    ctx.lineTo(R, off);
+    ctx.stroke();
+
+    // 俯仰刻度（每 10°）
+    ctx.fillStyle = '#fff';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'left';
+    for (let p = -40; p <= 40; p += 10) {
+      const y = p * DEG2RAD * pitchPix + off;
+      if (Math.abs(y) > R * 0.92) continue;
+      const isMajor = (p % 30 === 0);
+      const len = isMajor ? 22 : 12;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = isMajor ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(-len, y);
+      ctx.lineTo(len, y);
+      ctx.stroke();
+      if (p !== 0) {
+        ctx.fillText(String(p), len + 4, y + 3);
+      }
+    }
+    ctx.restore();
+
+    // 表盘圈
+    ctx.strokeStyle = '#55606e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 固定飞机符号（背景旋转，符号固定）
+    ctx.strokeStyle = '#ffcc00';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 34, cy);
+    ctx.lineTo(cx - 12, cy);
+    ctx.moveTo(cx + 12, cy);
+    ctx.lineTo(cx + 34, cy);
+    ctx.moveTo(cx, cy - 4);
+    ctx.lineTo(cx, cy - 16);
+    ctx.lineTo(cx + 10, cy);
+    ctx.stroke();
+  }
+
+  /* ---------------- 主循环 ---------------- */
+  function loop(now) {
+    sendControl(now);
+    drawADI();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

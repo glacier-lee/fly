@@ -1,0 +1,35 @@
+# 本地凭据（GitHub 账号等），严禁提交
+.env
+*.env
+!.env.example
+
+# Rust 构建产物
+target/
+Cargo.lock.bak
+
+# ESP-IDF / 固件构建产物
+build/
+sdkconfig
+sdkconfig.old
+.embuild/
+managed_components/
+*.bin
+*.elf
+*.map
+
+# 工具链压缩包 / 日志
+*.zip
+espup_debug.log
+*.log
+
+# 临时目录
+.screenshots/
+_extract/
+
+# 厂商硬件文档（避免公开分发）
+*.pdf
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

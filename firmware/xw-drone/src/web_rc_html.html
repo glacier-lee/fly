@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>娆ｈ枃鏃犱汉鏈洪仴鎺у櫒</title>
+<style>
+/*======== 鍝嶅簲寮忓彉閲?========*/
+:root{
+  --js-size:clamp(150px,min(50vw,62vh),420px);
+  --knob-size:calc(var(--js-size)*0.25);
+  --pad:clamp(6px,1.5vmin,15px);
+  --gap:clamp(6px,1.5vmin,15px);
+}
+/*======== 閫氱敤鏍峰紡 ========*/
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
+body{font-family:'Roboto Mono',Arial,"Microsoft YaHei",sans-serif;background:#3c3c3c;color:#fff;overflow:hidden;height:100vh;height:100dvh;width:100vw}
+.container{width:100%;height:100%;display:flex;flex-direction:column;padding:var(--pad);gap:var(--gap);max-width:1200px;margin:0 auto;overflow:hidden}
+
+/*======== 椤堕儴鐘舵€佹爮 ========*/
+.header {
+  text-align: center;
+  padding: 6px 10px;
+  background: rgba(30,30,30,.9);
+  border-radius: 12px;
+  border: 2px solid rgba(150,150,150,.3);
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+  backdrop-filter: blur(10px)
+}
+
+.header h1 {
+  font-size: 1.1rem;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.status-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(4px,1.2vmin,10px);
+  flex-wrap: nowrap;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  background: rgba(0,0,0,.3);
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,.1);
+  font-size: clamp(0.58rem,1.8vmin,0.7rem);
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-dot.connected { background: #0f8; box-shadow: 0 0 8px #0f8; }
+.status-dot.disconnected { background: #f33; box-shadow: 0 0 8px #f33; }
+.status-dot.warning { background: #ff9; box-shadow: 0 0 8px #ff9; }
+
+/*======== 鍐呭鍖?========*/
+.content{display:flex;flex:1;gap:var(--gap);overflow:hidden;min-height:0}
+.joystick-container{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;background:rgba(0,0,0,.4);border-radius:20px;padding:clamp(8px,1.5vmin,15px);border:2px solid rgba(255,255,255,0.15);box-shadow:inset 0 0 30px rgba(0,0,0,.5)}
+.joystick-title{font-size:clamp(0.75rem,2.2vmin,1.1rem);color:#cccccc}
+.joystick-wrapper{width:100%;height:var(--js-size);display:flex;justify-content:center;align-items:center;position:relative;margin-top:clamp(4px,2vh,20px);}
+.joystick{width:var(--js-size);height:var(--js-size);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.1),rgba(0,0,0,.3));border-radius:50%;position:relative;border:2px solid rgba(255,255,255,0.2);box-shadow:inset 0 0 20px rgba(0,0,0,.5),0 8px 25px rgba(0,0,0,.5);overflow:hidden}
+.joystick::before{content:'';position:absolute;top:50%;left:50%;width:2px;height:100%;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.15),transparent);transform:translate(-50%,-50%)}
+.joystick::after{content:'';position:absolute;top:50%;left:50%;width:100%;height:2px;background:linear-gradient(to right,transparent,rgba(255,255,255,.15),transparent);transform:translate(-50%,-50%)}
+.joystick-knob{width:var(--knob-size);height:var(--knob-size);background:radial-gradient(circle at 30% 30%,#fff,#cccccc);border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.7);box-shadow:0 4px 15px rgba(0,0,0,.5),inset 0 0 10px rgba(255,255,255,.5);cursor:move;transition:transform .1s ease-out;z-index:10}
+
+/*======== 鎸夐挳鍖?========*/
+.buttons-container{flex:.55;display:flex;flex-direction:column;gap:10px;padding:12px;background:rgba(0,0,0,.4);border-radius:20px;border:2px solid rgba(150,150,150,.3);box-shadow:inset 0 0 20px rgba(0,0,0,.5)}
+.buttons-grid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(2,1fr);gap:8px;flex:1}
+.buttons-grid>button{grid-column:span 2}
+.buttons-grid>button:nth-child(4),.buttons-grid>button:nth-child(5){grid-column:span 3}
+.button{background:linear-gradient(145deg,#484848,#383838);border:none;border-radius:10px;color:#fff;font-size:.85rem;font-weight:bold;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px 5px;cursor:pointer;transition:all .15s cubic-bezier(.4,0,.2,1);box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);position:relative}
+.button:hover{background:linear-gradient(145deg,#565656,#464646);transform:translateY(-1px)}
+.button.active{background:linear-gradient(145deg,#1a73e8,#0d47a1);box-shadow:0 0 15px rgba(26,115,232,.6),inset 0 1px 0 rgba(255,255,255,.2);transform:scale(.95)}
+.button:active{transform:scale(.92)}
+.button-icon{font-size:1.1rem;margin-bottom:4px}
+
+/*======== 璋冭瘯鎺у埗鍙?========*/
+.console-panel{background:rgba(10,10,10,.95);border-radius:12px;border:1px solid rgba(100,100,100,.4);padding:10px;flex-shrink:0;max-height:min(200px,35vh);display:flex;flex-direction:column;gap:6px}
+.console-output{flex:1;overflow-y:auto;font-family:'Courier New',monospace;font-size:0.7rem;color:#00ff88;min-height:80px;max-height:130px;word-break:break-all;-webkit-overflow-scrolling:touch}
+.console-output div{padding:1px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+
+/*======== 鍔ㄧ敾 ========*/
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(67,97,238,.7)}70%{box-shadow:0 0 0 12px rgba(67,97,238,0)}100%{box-shadow:0 0 0 0 rgba(67,97,238,0)}}
+.joystick.active{animation:pulse 1.5s infinite}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.container>*{animation:fadeIn .5s ease-out}
+
+/*======== 绔栧睆鑷€傚簲 ========*/
+@media (orientation:portrait){
+  :root{--js-size:clamp(120px,40vw,240px);--knob-size:calc(var(--js-size)*0.25)}
+  .content{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto auto;
+    height:auto;
+    flex:none;
+    overflow:visible;
+  }
+  .buttons-container{grid-column:1/3;grid-row:1}
+  .content>.joystick-container:first-child{grid-column:1;grid-row:2;min-width:0;overflow:hidden}
+  .content>.joystick-container:last-child{grid-column:2;grid-row:2;min-width:0;overflow:hidden}
+  .header h1{font-size:clamp(0.85rem,3.5vw,1.1rem)}
+  .status-bar{gap:5px;flex-wrap:wrap;justify-content:center}
+  .status-item{font-size:clamp(0.6rem,2.5vw,0.7rem);padding:2px 5px}
+}
+
+/*======== 灏忓睆妯睆鑷€傚簲锛堥珮搴︹墹420px锛?=======*/
+@media (max-height:420px) and (orientation:landscape){
+  :root{--js-size:clamp(120px,min(42vw,44vh),240px);--knob-size:calc(var(--js-size)*0.25)}
+  .joystick-title{font-size:0.72rem}
+  .header h1{font-size:0.82rem}
+  .header{padding:3px 8px}
+  .header h1{margin-bottom:2px}
+  .status-bar{margin-top:2px;gap:4px}
+  .status-item{font-size:0.58rem;padding:2px 4px}
+  .button{font-size:0.68rem;padding:5px 3px}
+  .button-icon{font-size:0.88rem;margin-bottom:2px}
+}
+/*======== 鐗堟潈椤佃剼 ========*/
+.footer{text-align:center;font-size:0.5rem;color:rgba(255,255,255,.25);padding:0;flex-shrink:0;line-height:0.8;}
+.footer a{color:rgba(255,255,255,.3);text-decoration:none}
+.footer a:hover{color:rgba(255,255,255,.55)}
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- 椤堕儴鐘舵€佹爮 -->
+  <div class="header">
+    <h1>娆ｈ枃鏃犱汉鏈虹綉椤甸仴鎺у櫒</h1>
+    <div class="status-bar">
+      <div class="status-item"><span class="status-dot" id="status-dot"></span><span id="connection-text">杩炴帴涓?..</span></div>
+      <div class="status-item" id="armed-status-item" style="background:rgba(255,51,51,0.15)"><span id="armed-status" style="color:#ff6666">宸蹭笂閿?/span></div>
+      <div class="status-item"><span>椋炶妯″紡</span><span id="flight-mode">鑷ǔ</span></div>
+      <div class="status-item"><span>鐢垫睜鐢靛帇</span><span id="battery">-</span></div>
+      <div class="status-item"><span>閬ユ帶寤惰繜</span><span id="latency">-</span></div>
+      <div class="status-item"><span>涓㈠寘鐜?/span><span id="packet-loss">0%</span></div>
+      <div class="status-item"><span>娌归棬:</span><span id="left-y">0</span><span>%</span></div>
+      <div class="status-item"><span>鍋忚埅:</span><span id="left-x">0</span></div>
+      <div class="status-item"><span>妯粴:</span><span id="right-x">0</span></div>
+      <div class="status-item"><span>淇话:</span><span id="right-y">0</span></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- 宸︽憞鏉?-->
+    <div class="joystick-container">
+      <div class="joystick-title">宸︽憞鏉?(娌归棬/鍋忚埅)</div>
+      <div class="joystick-wrapper">
+        <div class="joystick" id="joystick-left"><div class="joystick-knob" id="knob-left"></div></div>
+      </div>
+    </div>
+
+    <!-- 鎸夐挳鍖?-->
+    <div class="buttons-container">
+      <div class="buttons-grid" id="buttons-container"></div>
+    </div>
+
+    <!-- 鍙虫憞鏉?-->
+    <div class="joystick-container">
+      <div class="joystick-title">鍙虫憞鏉?(淇话/妯粴)</div>
+      <div class="joystick-wrapper">
+        <div class="joystick" id="joystick-right"><div class="joystick-knob" id="knob-right"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 璋冭瘯鎺у埗鍙伴潰鏉匡紙榛樿闅愯棌锛岀偣鍑昏皟璇曟寜閽墦寮€锛?-->
+  <div id="console-panel" class="console-panel" style="display:none">
+    <div id="console-output" class="console-output"></div>
+    <div style="display:flex;gap:6px;touch-action:auto">
+      <input id="console-input" placeholder="杈撳叆鍛戒护 (ps/imu/rc/arm/disarm/help)..."
+        style="flex:1;background:rgba(0,0,0,.6);border:1px solid rgba(100,100,100,.5);border-radius:6px;color:#0f8;padding:4px 8px;font-size:0.7rem;font-family:'Courier New',monospace;touch-action:auto">
+      <button onclick="sendConsoleCmd()" style="background:#1a73e8;border:none;border-radius:6px;color:#fff;padding:4px 10px;font-size:0.7rem;cursor:pointer;touch-action:auto">鍙戦€?/button>
+    </div>
+  </div>
+ 
+</div>
+
+<script>
+/*======================== 鍏ㄥ眬鍙橀噺 ========================*/
+let lastAnimationTime = 0;
+let connectionOk = false;
+let packetStats = { sent: 0, lost: 0 };
+let latencyHistory = new Array(10).fill(0);
+let latencyIndex = 0;
+const SEND_INTERVAL = 50;  // ~20Hz 鎽囨潌妫€娴嬮鐜?const FORCE_SEND_INTERVAL = 200; // 闈欐鏃跺己鍒堕噸鍙戦棿闅旓紙ms锛夛紝淇濇寔椋炴帶鏁版嵁鏂伴矞
+
+const touches = new Map();
+let leftStick  = {x:0, y:0, rawX:0, rawY:-100};
+let rightStick = {x:0, y:0, rawX:0, rawY:0};
+
+let lastSentValues = { throttle:0, roll:0, pitch:0, yaw:0 };
+let lastForceSentTime = 0; // 涓婃寮哄埗閲嶅彂鐨勬椂闂存埑锛坧erformance.now()锛?let currentValues  = { throttle:0, roll:0, pitch:0, yaw:0 };
+const MIN_CHANGE_THRESHOLD = 0.5;
+
+// 鍥哄畾鍙傛暟甯搁噺锛堟浛浠ｅ墠绔弬鏁拌皟鑺傞潰鏉匡紝涓庡悗绔?CONFIG_ 瀵瑰簲锛?const DEADZONE = 3;   // 姝诲尯锛堝凡绉昏嚦鍚庣 stickDeadzone 缁熶竴澶勭悊锛屽墠绔笉鍐嶄娇鐢級
+const EXPO    = 40;   // 鎸囨暟鏇茬嚎 40%
+let consecutiveFails = 0; // 杩炵画澶辫触璁℃暟锛?=3 鎵嶅垽瀹氭柇杩?let currentFlightMode = 2; // 褰撳墠椋炶妯″紡缂栧彿锛堜笌鍚庣鍚屾锛?=鑷ǔ锛?
+let buttonStates     = new Array(16).fill(false);
+let lastButtonStates = new Array(16).fill(false);
+
+let lastPressedButton = -1; // 鏈€杩戜竴娆℃搷浣滅殑鎸夐垥缂栧彿锛岀敤浜庡悗绔繑鍥炴椂鍒ゆ柇缁撴灉 toast
+let consolePollingTimer = null;
+let consoleLastTotal    = 0;   // 澧為噺鎷夊彇娓告爣锛氬凡灞曠ず鍒扮 N 琛?let consoleFetchInFlight = false; // 闃插苟鍙戯細涓婃 fetch 鏈繑鍥炴椂璺宠繃鏈
+let consolePanelOpen = false;
+const CONSOLE_BASE_POLL_MS = 500;
+const CONSOLE_CATCHUP_POLL_MS = 80;
+const CONSOLE_PAGE_LIMIT = 20;
+
+/*======================== 鎸夐挳閰嶇疆锛?脳3 鍏鏍硷級========================*/
+const buttonConfigs = [
+  {icon:"馃敁",label:"瑙ｉ攣",   color:"#00ff88",desc:"瑙ｉ攣鐢垫満"},
+  {icon:"馃敀",label:"涓婇攣",   color:"#ff3333",desc:"閿佸畾鐢垫満"},
+  {icon:"馃洃",label:"鎬ュ仠",   color:"#ff0055",desc:"绱ф€ュ仠姝?},
+  {icon:"馃攧",label:"鍒囨崲妯″紡", color:"#00cfff",desc:"鑷ǔ鈫掔壒鎶€鈫掑畾楂?寰幆鍒囨崲"},
+  {icon:"馃枼",label:"璋冭瘯",   color:"#4a9eff",desc:"璋冭瘯鎺у埗鍙?}
+];
+
+/*======================== 鍒濆鍖?========================*/
+function init() {
+  initButtons();
+  initNetwork();
+  initPointerEvents();
+  requestAnimationFrame(animationLoop);
+  requestAnimationFrame(initKnobPositions);
+}
+
+function initKnobPositions() {
+  // 鏍规嵁鍒濆 rawY 灏嗘棆閳曞畾浣嶅埌姝ｇ‘浣嶇疆锛堝乏鎽囨潌娌归棬鍦ㄥ簳閮級
+  const joystick = document.getElementById('joystick-left');
+  const knob     = document.getElementById('knob-left');
+  const rect     = joystick.getBoundingClientRect();
+  if (rect.width === 0) { requestAnimationFrame(initKnobPositions); return; } // 甯冨眬鏈氨缁垯閲嶈瘯
+  const radius = rect.width / 2 - 10;
+  const dy = -leftStick.rawY / 100 * radius; // rawY=-100 鈫?dy=radius锛堝簳閮級
+  knob.style.transform = `translate(calc(-50% + 0px), calc(-50% + ${dy}px))`;
+}
+
+function initButtons() {
+  const container = document.getElementById('buttons-container');
+  container.innerHTML = '';
+  buttonConfigs.forEach((cfg, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'button';
+    btn.id = `btn-${idx}`;
+    btn.title = cfg.desc;
+    btn.innerHTML = `<div class="button-icon">${cfg.icon}</div><div>${cfg.label}</div>`;
+    btn.style.border = `2px solid ${cfg.color}55`;
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      handleButton(idx);
+      if (navigator.vibrate) navigator.vibrate(20);
+    });
+    container.appendChild(btn);
+  });
+}
+
+function initNetwork() {
+  updateConnectionStatus(true);
+  setInterval(updateNetworkStatus, 2000);
+}
+
+function initPointerEvents() {
+  [{ id:'joystick-left', side:'left' }, { id:'joystick-right', side:'right' }].forEach(js => {
+    const el = document.getElementById(js.id);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); handlePointerStart(e, js.side); el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => { e.preventDefault(); handlePointerMove(e, js.side); });
+    el.addEventListener('pointerup',   e => { e.preventDefault(); handlePointerEnd(e, js.side); });
+    el.addEventListener('pointercancel', e => { e.preventDefault(); handlePointerEnd(e, js.side); });
+    el.addEventListener('touchstart', e => e.preventDefault());
+    el.addEventListener('touchmove',  e => e.preventDefault());
+  });
+}
+
+/*======================== 鍔ㄧ敾寰幆 ========================*/
+function animationLoop(timestamp) {
+  if (timestamp - lastAnimationTime >= SEND_INTERVAL) {
+    processJoystickInput();
+    checkAndSendChanges();
+    updateDisplayAll();
+    lastAnimationTime = timestamp;
+  }
+  requestAnimationFrame(animationLoop);
+}
+
+/*======================== 鎽囨潌鏇茬嚎澶勭悊 ========================*/
+// 浠呭仛 expo 鏇茬嚎锛屾鍖虹敱鍚庣 stickDeadzone 缁熶竴澶勭悊锛堝榻?SBUS 妯″紡锛?function applyCurve(value) {
+  const absVal = Math.abs(value);
+  const expoFactor = EXPO / 100;
+  let curved = absVal * (1 - expoFactor) + Math.pow(absVal, 3) * expoFactor;
+  return curved * (value >= 0 ? 1 : -1);
+}
+
+/*======================== 鎽囨潌鏁版嵁澶勭悊 ========================*/
+function processJoystickInput() {
+  // 鍙戦€佸師濮嬪€硷紝鍚庣缁熶竴瀹屾垚鏄犲皠锛堝榻怱BUS/MAVLink妯″紡锛岄伩鍏嶅弻閲嶆槧灏勶級
+  // 娌归棬锛歳awY鈭圼-100,+100]锛屽悗绔?processThrottle: (raw+100)/(2*RAW_MAX)*100 鈫?0~100%
+  // 濮挎€佽酱锛氬綊涓€鍖栧埌[-1,1]鍋氭寚鏁版洸绾垮悗杩樺師脳100锛屽悗绔櫎浠AW_MAX寰梉-1,1]
+  currentValues.throttle = leftStick.rawY;
+  currentValues.yaw   = applyCurve(leftStick.rawX  / 100) * 100;  // 鍙虫帹=椤烘椂閽堬紝涓嶮AVLink涓€鑷?  currentValues.pitch = applyCurve(rightStick.rawY / 100) * 100;  // 涓婃帹=鍓嶈繘锛屼笌MAVLink涓€鑷?  currentValues.roll  = applyCurve(rightStick.rawX / 100) * 100;  // 鍙虫帹=鍙虫粴锛屼笌MAVLink涓€鑷?  leftStick.x  = currentValues.yaw;
+  leftStick.y  = leftStick.rawY;
+  rightStick.x = currentValues.roll;
+  rightStick.y = currentValues.pitch;
+}
+
+function hasSignificantChange(nv) {
+  return Math.abs(nv.throttle - lastSentValues.throttle) > MIN_CHANGE_THRESHOLD ||
+         Math.abs(nv.roll     - lastSentValues.roll)     > MIN_CHANGE_THRESHOLD ||
+         Math.abs(nv.pitch    - lastSentValues.pitch)    > MIN_CHANGE_THRESHOLD ||
+         Math.abs(nv.yaw      - lastSentValues.yaw)      > MIN_CHANGE_THRESHOLD;
+}
+
+function checkAndSendChanges() {
+  const now = performance.now();
+  // 鏈夊彉鍖栫珛鍗冲彂锛涙垨瓒呰繃寮哄埗閲嶅彂闂撮殧鏃朵篃鍙戜竴娆★紙淇濇寔椋炴帶渚ф暟鎹柊椴滐紝閬垮厤瓒呮椂鏂繛锛?  if (hasSignificantChange(currentValues) || (now - lastForceSentTime >= FORCE_SEND_INTERVAL)) {
+    sendJoystickData();
+    lastForceSentTime = now;
+  }
+  for (let i = 0; i < buttonStates.length; i++) {
+    if (buttonStates[i] !== lastButtonStates[i]) {
+      sendButtonData(i, buttonStates[i]);
+      lastButtonStates[i] = buttonStates[i];
+    }
+  }
+}
+
+/*======================== 鏁版嵁鍙戦€佸嚱鏁?========================*/
+function sendJoystickData() {
+  sendToESP('/web_rc', { t:1, th:Math.round(currentValues.throttle), r:Math.round(currentValues.roll),
+    p:Math.round(currentValues.pitch), y:Math.round(currentValues.yaw), ts:performance.now() });
+  lastSentValues = {...currentValues};
+  packetStats.sent++;
+}
+
+function sendButtonData(buttonIndex, state) {
+  sendToESP('/web_rc', { t:2, b:buttonIndex, s:state ? 1 : 0, ts:performance.now() });
+}
+
+/*======================== 鏄剧ず鏇存柊 ========================*/
+function updateDisplayAll() {
+  document.getElementById('left-y').textContent  = Math.round((currentValues.throttle + 100) / 2);
+  document.getElementById('left-x').textContent  = Math.round(leftStick.x);
+  document.getElementById('right-x').textContent = Math.round(rightStick.x);
+  document.getElementById('right-y').textContent = Math.round(rightStick.y);
+}
+
+/*======================== Pointer Events 澶勭悊 ========================*/
+function handlePointerStart(e, side) {
+  touches.set(e.pointerId, side);
+  document.getElementById(`joystick-${side}`).classList.add('active');
+  updateJoystickPosition(side, e.clientX, e.clientY);
+}
+
+function handlePointerMove(e, side) {
+  if (touches.get(e.pointerId) === side) updateJoystickPosition(side, e.clientX, e.clientY);
+}
+
+function handlePointerEnd(e, side) {
+  if (touches.get(e.pointerId) !== side) return;
+  touches.delete(e.pointerId);
+  const knob     = document.getElementById(`knob-${side}`);
+  const joystick = document.getElementById(`joystick-${side}`);
+  joystick.classList.remove('active');
+  // 璁＄畻褰掍綅鐩爣锛氬乏鎽囨潌Y杞撮潪ALTHOLD鏃跺綊搴曪紝鍏朵粬褰掍腑
+  const targetRawY = (side === 'left' && currentFlightMode !== 3) ? -100 : 0;
+  const radius = joystick.getBoundingClientRect().width / 2 - 10;
+  const targetDy = -targetRawY / 100 * radius;
+  knob.style.transition = 'transform 0.2s ease-out';
+  knob.style.transform  = `translate(calc(-50% + 0px), calc(-50% + ${targetDy}px))`;
+  setTimeout(() => { knob.style.transition = ''; }, 200);
+  if (side === 'left')  leftStick  = {x:0, y:0, rawX:0, rawY: targetRawY};
+  else                  rightStick = {x:0, y:0, rawX:0, rawY:0};
+  processJoystickInput();
+  sendJoystickData();
+}
+
+function updateJoystickPosition(side, clientX, clientY) {
+  const joystick = document.getElementById(`joystick-${side}`);
+  const knob     = document.getElementById(`knob-${side}`);
+  const rect     = joystick.getBoundingClientRect();
+  const cx = rect.width / 2, cy = rect.height / 2;
+  const radius = cx - 10;
+  let dx = (clientX - rect.left) - cx;
+  let dy = (clientY - rect.top)  - cy;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  if (dist > radius) { dx = dx/dist*radius; dy = dy/dist*radius; }
+  knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  if (side === 'left')  { leftStick.rawX  =  dx/radius*100; leftStick.rawY  = -dy/radius*100; }
+  else                  { rightStick.rawX =  dx/radius*100; rightStick.rawY = -dy/radius*100; }
+}
+
+/*======================== 缃戠粶澶勭悊 ========================*/
+function sendToESP(url, data) {
+  const t0 = performance.now();
+  fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) })
+    .then(r => { if (!r.ok) throw new Error(); updateLatency(performance.now() - t0); return r.json(); })
+    .then(resp => {
+      consecutiveFails = 0;
+      updateConnectionStatus(true);
+      const names = ['鐩存帶','鐗规妧','鑷ǔ','瀹氶珮','鑷姩'];
+
+      // 妯″紡鍒囨崲缁撴灉
+      if (resp.m !== undefined) {
+        if (resp.m !== currentFlightMode) {
+          if (!resp.warn) showToast('鉁?宸插垏鎹細' + (names[resp.m] || '鏈煡'));
+          const leftTouched = [...touches.values()].includes('left');
+          if (!leftTouched) resetLeftStick(resp.m === 3 ? 0 : -100);
+        }
+        currentFlightMode = resp.m;
+        document.getElementById('flight-mode').textContent = names[resp.m] || '鑷ǔ';
+      }
+
+      // ARM 鐘舵€佹洿鏂?+ 缁撴灉 toast
+      if (resp.arm !== undefined) {
+        const el   = document.getElementById('armed-status');
+        const item = document.getElementById('armed-status-item');
+        el.textContent = resp.arm ? '宸茶В閿? : '宸蹭笂閿?;
+        item.style.background = resp.arm ? 'rgba(0,255,136,0.15)' : 'rgba(255,51,51,0.15)';
+        el.style.color = resp.arm ? '#00ff88' : '#ff6666';
+        if (!resp.warn) {
+          if (lastPressedButton === 0)
+            showToast(resp.arm ? '鉁?宸茶В閿? : '鉂?瑙ｉ攣澶辫触');
+          else if (lastPressedButton === 1)
+            showToast(resp.arm ? '鈿狅笍 涓婇攣澶辫触' : '馃敀 宸蹭笂閿?);
+          else if (lastPressedButton === 2)
+            showToast('馃洃 鐢垫満宸插仠姝?);
+        }
+      }
+
+      // 鍚庣璀﹀憡鈥斺€旀渶鍚庡鐞嗭紝淇濊瘉瑕嗙洊鍓嶉潰鐨?toast
+      if (resp.warn) showToast('鈿狅笍 ' + resp.warn);
+
+      lastPressedButton = -1; // 娓呯┖锛岄伩鍏嶆憞鏉嗗寘杞瑙﹀彂
+    })
+    .catch(() => {
+      if (++consecutiveFails >= 3) updateConnectionStatus(false);
+    });
+}
+
+function updateLatency(latency) {
+  latencyHistory[latencyIndex] = latency;
+  latencyIndex = (latencyIndex + 1) % latencyHistory.length;
+  const avg = latencyHistory.reduce((a,b)=>a+b) / latencyHistory.length;
+  document.getElementById('latency').textContent = Math.round(avg) + 'ms';
+  const dot = document.querySelector('.status-dot');
+  dot.className = avg > 200 ? 'status-dot warning' : avg > 100 ? 'status-dot warning' : 'status-dot connected';
+}
+
+function updateNetworkStatus() {
+  const lr = packetStats.sent > 0 ? (packetStats.lost/packetStats.sent*100).toFixed(1) : '0';
+  document.getElementById('packet-loss').textContent = lr + '%';
+  fetch('/web_rc/status').then(r=>r.json()).then(d => {
+    document.getElementById('battery').textContent = (d.voltage !== undefined && d.voltage !== null && d.voltage > 0.5) ? parseFloat(d.voltage).toFixed(2) + 'V' : '-';
+  }).catch(()=>{ document.getElementById('battery').textContent = '-'; });
+}
+
+function updateConnectionStatus(connected) {
+  connectionOk = connected;
+  const dot  = document.getElementById('status-dot');
+  const text = document.getElementById('connection-text');
+  if (connected) { dot.className='status-dot connected'; text.textContent='宸茶繛鎺?; text.style.color='#0f8'; }
+  else           { dot.className='status-dot disconnected'; text.textContent='杩炴帴鏂紑'; text.style.color='#f33'; }
+}
+/*======================== 娌归棬浣嶇疆閲嶇疆 ========================*/
+function resetLeftStick(targetRawY) {
+  const knob     = document.getElementById('knob-left');
+  const joystick = document.getElementById('joystick-left');
+  const rect     = joystick.getBoundingClientRect();
+  if (rect.width === 0) return;
+  const radius = rect.width / 2 - 10;
+  const dy = -targetRawY / 100 * radius;
+  knob.style.transition = 'transform 0.3s ease-out';
+  knob.style.transform  = `translate(calc(-50% + 0px), calc(-50% + ${dy}px))`;
+  setTimeout(() => { knob.style.transition = ''; }, 300);
+  leftStick = {x:0, y:0, rawX:0, rawY: targetRawY};
+  processJoystickInput();
+  sendJoystickData();
+}
+/*======================== 鎸夐挳澶勭悊 ========================*/
+function handleButton(idx) {
+  if (idx === 4) { toggleConsole(); return; }
+  if (idx === 3) {
+    // 妯″紡寰幆锛氳嚜绋?2)鈫掔壒鎶€(1)鈫掑畾楂?3)鈫掕嚜绋?    // 涓嶅湪鐐瑰嚮鏃跺脊 toast锛岀粨鏋滃畬鍏ㄤ緷璧栧悗绔?resp.m 纭鍚庤Е鍙?    let nextBit;
+    if (currentFlightMode === 2)      nextBit = 7; // STAB鈫扐CRO
+    else if (currentFlightMode === 1) nextBit = 8; // ACRO鈫扐LTHOLD
+    else                              nextBit = 6; // 鍏朵粬鈫扴TAB
+    lastPressedButton = 3;
+    sendButtonData(nextBit, 1);
+    setTimeout(() => sendButtonData(nextBit, 0), 100);
+    if (navigator.vibrate) navigator.vibrate(30);
+    return;
+  }
+  // 瑙ｉ攣/涓婇攣/鎬ュ仠锛氱偣鍑绘椂鏄剧ず涓棿鎬併€?  // lastPressedButton 蹇呴』鍦?state=0 鍙戦€佸墠璁剧疆锛?  // state=1 鐨勫搷搴旇繑鍥炴椂 interpretWebRC 杩樻湭鎵ц锛坅rmed 鏈彉锛夛紱
+  // state=0 鐨勫搷搴旇繑鍥炴椂 armed 宸茬敱 control 寰幆鏇存柊锛屾墠鏄湡瀹炵粨鏋溿€?  if (idx === 0 || idx === 1 || idx === 2) {
+    if (idx === 0)      showToast('馃敁 瑙ｉ攣涓?..');
+    else if (idx === 1) showToast('馃敀 涓婇攣涓?..');
+    else if (idx === 2) showToast('馃洃 鎬ュ仠鎸囦护鍙戦€佷腑...');
+    sendButtonData(idx, 1);
+    setTimeout(() => {
+      lastPressedButton = idx; // 鍦?state=0 鍙戝嚭鍓嶆爣璁帮紝纭繚鐢?state=0 鐨勫搷搴斿垽鏂粨鏋?      sendButtonData(idx, 0);
+    }, 100);
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+}
+
+/*======================== Toast 鎻愮ず ========================*/
+function showToast(msg) {
+  let t = document.getElementById('toast-msg');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast-msg';
+    t.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.85);color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;z-index:9999;pointer-events:none;text-align:center;max-width:80vw;border:1px solid rgba(255,255,255,.2);transition:opacity .3s';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg; t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2000);
+}
+
+/*======================== 璋冭瘯鎺у埗鍙?========================*/
+function toggleConsole() {
+  const panel = document.getElementById('console-panel');
+  const btn   = document.getElementById('btn-5');
+  const open  = panel.style.display === 'none';
+  consolePanelOpen = open;
+  panel.style.display = open ? 'flex' : 'none';
+  if (open) { panel.style.flexDirection = 'column'; }
+  if (btn) { open ? btn.classList.add('active') : btn.classList.remove('active'); }
+  if (open) {
+    document.getElementById('console-output').innerHTML = '';
+    consoleLastTotal = 0;
+    fetch('/console/enable', {method:'POST'}).catch(()=>{});
+    fetchConsoleLogs();
+  } else {
+    fetch('/console/disable', {method:'POST'}).catch(()=>{});
+    clearTimeout(consolePollingTimer);
+    consolePollingTimer = null;
+  }
+}
+
+function scheduleConsolePoll(delayMs) {
+  if (!consolePanelOpen) return;
+  clearTimeout(consolePollingTimer);
+  consolePollingTimer = setTimeout(fetchConsoleLogs, delayMs);
+}
+
+function fetchConsoleLogs() {
+  if (!consolePanelOpen) return;
+  if (consoleFetchInFlight) {
+    scheduleConsolePoll(CONSOLE_CATCHUP_POLL_MS);
+    return;
+  }
+
+  consoleFetchInFlight = true;
+  fetch('/console?since=' + consoleLastTotal + '&limit=' + CONSOLE_PAGE_LIMIT).then(r=>r.json()).then(data => {
+    const out = document.getElementById('console-output');
+    if (data.lines && data.lines.length > 0) {
+      const frag = document.createDocumentFragment();
+      data.lines.forEach(l => {
+        const div = document.createElement('div');
+        div.textContent = l;
+        frag.appendChild(div);
+      });
+      out.appendChild(frag);
+      out.scrollTop = out.scrollHeight;
+      // 闄愬埗 DOM 琛屾暟锛岄伩鍏嶉暱鏃堕棿杩愯鍐呭瓨娉勬紡
+      while (out.children.length > 200) out.removeChild(out.firstChild);
+    }
+
+    if (typeof data.next === 'number') consoleLastTotal = data.next;
+    else if (typeof data.total === 'number') consoleLastTotal = data.total;
+
+    scheduleConsolePoll(data.has_more ? CONSOLE_CATCHUP_POLL_MS : CONSOLE_BASE_POLL_MS);
+  }).catch(()=>{
+    scheduleConsolePoll(CONSOLE_BASE_POLL_MS);
+  }).finally(() => {
+    consoleFetchInFlight = false;
+  });
+}
+
+function sendConsoleCmd() {
+  const input = document.getElementById('console-input');
+  const cmd = input.value.trim();
+  if (!cmd) return;
+  input.value = '';
+  fetch('/console/cmd', {method:'POST', headers:{'Content-Type':'text/plain'}, body:cmd})
+    .then(r => r.json())
+    .then(resp => {
+      if (!resp.ok) {
+        if (resp.e === 'queue full') showToast('鈿狅笍 鍛戒护闃熷垪宸叉弧锛岃绋嶅悗閲嶈瘯');
+        return;
+      }
+      fetchConsoleLogs();
+    }).catch(()=>{});
+}
+
+// 鍥炶溅鍙戦€?+ 鈫?鈫?鍛戒护鍘嗗彶
+(function(){
+  const cmdHistory = [];
+  let historyIdx   = -1;
+  document.getElementById('console-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const v = this.value.trim();
+      if (v) { cmdHistory.unshift(v); if (cmdHistory.length > 20) cmdHistory.pop(); }
+      sendConsoleCmd();
+      historyIdx = -1;
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (historyIdx < cmdHistory.length - 1) { historyIdx++; this.value = cmdHistory[historyIdx]; }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (historyIdx > 0) { historyIdx--; this.value = cmdHistory[historyIdx]; }
+      else { historyIdx = -1; this.value = ''; }
+    }
+  });
+})();
+
+/*======================== 浜嬩欢缁戝畾 ========================*/
+document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// 蹇冭烦锛?000ms锛岃繛缁?娆″け璐ユ墠鍒ゅ畾鏂繛
+setInterval(() => {
+  if (connectionOk) sendToESP('/web_rc/heartbeat', {t:4, ts:performance.now()});
+}, 2000);
+</script>
+</body>
+</html>

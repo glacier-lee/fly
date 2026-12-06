@@ -1,0 +1,22 @@
+# ESP32 标准芯片（非 C3/S3）
+CONFIG_IDF_TARGET="esp32"
+
+# 4MB Flash / 80MHz / QIO（与出厂固件一致）
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+
+# 更大的单应用分区（含 nvs），足够容纳 WiFi+HTTP+MAVLink 固件
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# 主任务栈加大：App 结构体含 56KB 日志缓冲，初始化时需在栈上临时构造
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=65536
+
+# 1000Hz tick 便于时间精度
+CONFIG_FREERTOS_HZ=1000
+
+# WiFi 必要项
+CONFIG_ESP_WIFI_ENABLED=y
+
+# 禁用欠压复位（对应出厂固件 disableBrownOut()），否则电机大电流会把芯片拉重启
+CONFIG_ESP32_BROWNOUT_DET=n

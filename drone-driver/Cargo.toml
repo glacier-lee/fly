@@ -1,0 +1,14 @@
+[package]
+name = "drone-driver"
+version = "0.1.0"
+edition = "2021"
+description = "欣薇_Z1_V2.0 四轴无人机（ESP32 + MPU6500）Rust 驱动 SDK"
+license = "MIT"
+authors = ["fly"]
+
+[dependencies]
+serialport = "4"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]

@@ -1,0 +1,27 @@
+[package]
+name = "xw-drone"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+
+[build-dependencies]
+embuild = "0.33"
+anyhow = "1"
+
+[dependencies]
+anyhow = "1"
+embedded-hal = "1.0"
+log = "0.4"
+esp-idf-hal = "0.48"
+esp-idf-svc = "0.54"
+esp-idf-sys = "0.39"
+mavlink = { version = "0.19", default-features = false, features = ["std", "dialect-common", "mav2-message-extensions"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+debug = false
+
+[profile.dev]
+opt-level = 1
+debug = true

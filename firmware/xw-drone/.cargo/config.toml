@@ -1,0 +1,13 @@
+[build]
+target = "xtensa-esp32-espidf"
+# 工程路径过长会触发 esp-idf-sys 的路径长度检查，构建产物固定输出到短路径
+target-dir = "C:/fw/t"
+
+[target.xtensa-esp32-espidf]
+linker = "ldproxy"
+runner = "espflash flash --monitor"
+
+# xtensa 目标的标准库不在 esp 工具链中预编译，需从源码构建（esp 工具链自带 rust-src）
+[unstable]
+build-std = ["std", "panic_abort"]
+build-std-features = ["panic_immediate_abort"]
